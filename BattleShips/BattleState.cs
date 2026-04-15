@@ -34,6 +34,7 @@ namespace Battleship
                 case TileType.Ship:
                     // trefil jsem lod
                     field.Tiles[j, i] = TileType.Hit;
+                    field.RegisterHitToShip(j, i);
                     // vizualizace
                     button.BackColor = Color.Orange;
                     // hraju dal

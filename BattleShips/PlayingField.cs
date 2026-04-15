@@ -15,6 +15,7 @@ namespace BattleShips
 
             Tiles = new TileType[Width, Height];
             Owner = owner;
+            Ships = new List<Ship>();
         }
 
         ///chceme reprezentovat 2D pole, chceme hodnoty 0-3
@@ -28,7 +29,47 @@ namespace BattleShips
         public BoardOwner Owner { get; init; }
         public int Width { get; set; }
         public int Height { get; set; }
+        public List<Ship> Ships { get; set; }
 
+        /// <summary>
+        /// Vrací počet potopených lodí
+        /// </summary>
+        public int SunkenShipsCount => Ships.Count(s => s.IsSunk);
+
+        /// <summary>
+        /// Vrací true, pokud jsou všechny lodě potopeny
+        /// </summary>
+        public bool AllShipsSunk => Ships.All(s => s.IsSunk);
+
+        /// <summary>
+        /// Zaznamenává zásah na loď na daných souřadnicích
+        /// </summary>
+        public void RegisterHitToShip(int j, int i)
+        {
+            foreach (var ship in Ships)
+            {
+                if (ship.ContainsPosition(j, i))
+                {
+                    ship.RegisterHit(j, i);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Zjistí, zda je loď na daných souřadnicích potopena
+        /// </summary>
+        public bool IsShipSunk(int j, int i)
+        {
+            foreach (var ship in Ships)
+            {
+                if (ship.ContainsPosition(j, i))
+                {
+                    return ship.IsSunk;
+                }
+            }
+            return false;
+        }
     }
 
     public enum TileType

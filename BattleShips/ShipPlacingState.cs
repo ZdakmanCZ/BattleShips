@@ -15,6 +15,8 @@ namespace Battleship
         public bool _isHorizontal = true; // výchozí orientace: vodorovně
         public ShipType[] Ships { get; set; } = Enum.GetValues<ShipType>();
 
+        private Ship _currentShip; // Pomocná proměnná pro uchování aktuální lodě
+
         //public void ChangeState(IPlayerState from, IPlayerState to)
         //{
         //    throw new NotImplementedException();
@@ -68,13 +70,16 @@ namespace Battleship
                         return;
                 }
 
-                // 2) zapisu data
+                // 2) vytvorim a zapisu data
+                _currentShip = new Ship(ship);
                 for (int i = 0; i < length; i++)
                 {
                     field.Tiles[point.X + i, point.Y] = TileType.Ship;
+                    _currentShip.Positions.Add((point.X + i, point.Y));
                     // 3) zvizualizuju lod na tlacitkach
                     buttons[point.X + i, point.Y].BackColor = Color.Black;
                 }
+                field.Ships.Add(_currentShip);
             }
             else
             {
@@ -99,13 +104,16 @@ namespace Battleship
                         return;
                 }
 
-                // 2) zapisu data
+                // 2) vytvorim a zapisu data
+                _currentShip = new Ship(ship);
                 for (int i = 0; i < length; i++)
                 {
                     field.Tiles[point.X, point.Y + i] = TileType.Ship;
+                    _currentShip.Positions.Add((point.X, point.Y + i));
                     // 3) zvizualizuju lod na tlacitkach
                     buttons[point.X, point.Y + i].BackColor = Color.Black;
                 }
+                field.Ships.Add(_currentShip);
             }
             _shipIndex++;
         }

@@ -17,6 +17,8 @@ namespace BattleShips
         internal Player HumanPlayer { get; set; }
         internal Player ComputerPlayer { get; set; }
         public Random RND { get; set; } = new Random();
+        private ComputerAI _computerAI;
+        private Label _gameStatusLabel;
         public Form1()
         {
             InitializeComponent();
@@ -38,6 +40,18 @@ namespace BattleShips
 
             HumanPlayerField = SetupField(size, offset, width, height, BoardOwner.Human, out _humanPlayerButtons);
             ComputerPlayerField = SetupField(size, offset, width, height, BoardOwner.Computer, out _computerPlayerButtons);
+
+            _computerAI = new ComputerAI(HumanPlayerField);
+
+            // Vytvoøení labelu pro zobrazení stavu hry
+            _gameStatusLabel = new Label
+            {
+                Text = "Umisování lodí...",
+                Location = new Point(10, (size + offset) * height + 20),
+                AutoSize = true,
+                Font = new Font("Arial", 12, FontStyle.Bold)
+            };
+            Controls.Add(_gameStatusLabel);
         }
 
         private PlayingField SetupField(int size, int offset, int width, int height,
@@ -117,7 +131,7 @@ namespace BattleShips
         {
             // pokud lidsky hrac umistuje lode, ukazuju nahled lodi
 
-            // podle typu pole a stavu hrace konam akce
+            // podle typu poles a stavu hrace konam akce
 
             if (sender is Button btn)
             {
@@ -131,12 +145,19 @@ namespace BattleShips
         }
         
 
-        private void ButtonClick(object? sender, EventArgs e)
+        private async void ButtonClick(object? sender, EventArgs e)
         {
             // podle typu pole a stavu hrace konam akce
             if (sender is Button btn)
             {
                 var (owner, (j, i)) = ((BoardOwner owner, (int j, int i)))btn.Tag;
+
+                // Když je hráè idle, poèítaè je na tahu
+                // Hráè mùže klikat jen na poèítaèovu desku, ne na svou
+                if (HumanPlayer.PlayerState is IdleState && owner == BoardOwner.Human)
+                {
+                    return; // Ignoruj klik na vlastní desku bìhem tahu poèítaèe
+                }
 
                 switch (HumanPlayer.PlayerState)
                 {
@@ -174,6 +195,7 @@ namespace BattleShips
                                         if (ComputerPlayer.PlayerState is ShipPlacingState computerPlacingState)
                                             computerPlacingState._isHorizontal = RND.Next(2) == 0;
                                         // zavolam kliknuti
+                                        await Task.Delay(500);
                                         ComputerPlayerButtons[j, i].PerformClick();
                                     }
 
@@ -184,6 +206,20 @@ namespace BattleShips
                                 {
                                     //ComputerPlayer.Play(HumanPlayerField, HumanPlayerButtons, j, i);
                                     var finished = ComputerPlayer.Play(HumanPlayerField, HumanPlayerButtons, j, i);
+
+                                    // Zaznamenáme výsledek do AI
+                                    bool isHit = HumanPlayerField.Tiles[j, i] == TileType.Hit;
+                                    _computerAI.RegisterMove(j, i, isHit);
+
+                                    // Zjistíme, zda byla loï potopena
+                                    if (isHit && HumanPlayerField.IsShipSunk(j, i))
+                                    {
+                                        _computerAI.ResetOnShipSunk();
+                                    }
+
+                                    // Aktualizujeme stav hry
+                                    UpdateGameStatus();
+
                                     // podle toho jestli se trefim, bud pokracuju v hadani nebo ne
 
                                     // netrefim se: menim stav na idle, hrac na tipovani
@@ -195,10 +231,13 @@ namespace BattleShips
                                     else
                                     {
                                         // trefim se: volam dalsi tah pocitace
-                                        j = RND.Next(ComputerPlayerField.Width);
-                                        i = RND.Next(ComputerPlayerField.Height);
+                                        (j, i) = _computerAI.GetNextMove();
                                         // zavolam kliknuti
+                                        await Task.Delay(500);
                                         ComputerPlayerButtons[j, i].PerformClick();
+                                        // Aktualizujeme stav hry po tahu poèítaèe
+                                        await Task.Delay(100);
+                                        UpdateGameStatus();
                                     }
 
                                     break;
@@ -225,6 +264,7 @@ namespace BattleShips
                                 j = RND.Next(ComputerPlayerField.Width);
                                 i = RND.Next(ComputerPlayerField.Height);
                                 //// zavolam kliknuti
+                                await Task.Delay(500);
                                 ComputerPlayerButtons[j, i].PerformClick();
                             }
                         }
@@ -235,16 +275,32 @@ namespace BattleShips
                         {
                             var finished = HumanPlayer.Play(ComputerPlayerField, ComputerPlayerButtons, j, i);
 
+                            // Zaznamenáme výsledek do AI
+                            bool isHit = ComputerPlayerField.Tiles[j, i] == TileType.Hit;
+                            _computerAI.RegisterMove(j, i, isHit);
+
+                            // Zjistíme, zda byla loï potopena
+                            if (isHit && ComputerPlayerField.IsShipSunk(j, i))
+                            {
+                                _computerAI.ResetOnShipSunk();
+                            }
+
+                            // Aktualizujeme stav hry
+                            UpdateGameStatus();
+
                             // netrefim se => jdu idle, tipuje pocitac
                             if (finished)
                             {
                                 HumanPlayer.ChangeState(new IdleState());
                                 ComputerPlayer.ChangeState(new BattleState());
                                 // necham pocitac kliknout na nejake tlacitko
-                                j = RND.Next(ComputerPlayerField.Width);
-                                i = RND.Next(ComputerPlayerField.Height);
+                                (j, i) = _computerAI.GetNextMove();
                                 //// zavolam kliknuti
+                                await Task.Delay(500);
                                 ComputerPlayerButtons[j, i].PerformClick();
+                                // Aktualizujeme stav hry po tahu poèítaèe
+                                await Task.Delay(100);
+                                UpdateGameStatus();
                             }
 
                             // trefim se => tipuju dal, tzn. nemenim stav, nedelam nic
@@ -277,6 +333,42 @@ namespace BattleShips
             }
             //var btn = sender as Button;
 
+        }
+
+        /// <summary>
+        /// Aktualizuje stav hry a kontroluje konec
+        /// </summary>
+        private void UpdateGameStatus()
+        {
+            if (HumanPlayer.PlayerState is BattleState)
+            {
+                int humanSunken = ComputerPlayerField.SunkenShipsCount;
+                int computerSunken = HumanPlayerField.SunkenShipsCount;
+
+                _gameStatusLabel.Text = $"Poèítaè potopil: {computerSunken}/5 | Ty jsi potopil: {humanSunken}/5";
+
+                // Kontrola, zda poèítaè vyhrál
+                if (HumanPlayerField.AllShipsSunk)
+                {
+                    EndGame("Poèítaè vyhrál!");
+                }
+                // Kontrola, zda hráè vyhrál
+                else if (ComputerPlayerField.AllShipsSunk)
+                {
+                    EndGame("Ty jsi vyhrál!");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ukonèuje hru a zobrazuje vítìze
+        /// </summary>
+        private void EndGame(string winner)
+        {
+            MessageBox.Show(winner, "Konec hry", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _gameStatusLabel.Text = $"KONEC HRY - {winner}";
+            _gameStatusLabel.ForeColor = Color.Red;
+            _gameStatusLabel.Font = new Font("Arial", 14, FontStyle.Bold);
         }
 
     }
