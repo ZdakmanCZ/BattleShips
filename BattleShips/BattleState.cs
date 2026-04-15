@@ -1,5 +1,4 @@
-﻿
-using BattleShips;
+﻿using BattleShips;
 
 namespace Battleship
 {
@@ -23,7 +22,7 @@ namespace Battleship
                     // netrefil jsem policko
                     field.Tiles[j, i] = TileType.Missed;
                     // dodelat: vizualizace trefeneho policka
-                    button.BackColor = Color.Salmon;
+                    button.BackColor = Color.LightGray;
                     // koncim tah
                     return true;
 
@@ -36,7 +35,7 @@ namespace Battleship
                     field.Tiles[j, i] = TileType.Hit;
                     field.RegisterHitToShip(j, i);
                     // vizualizace
-                    button.BackColor = Color.Orange;
+                    button.BackColor = Color.Red;
                     // hraju dal
                     return false;
 

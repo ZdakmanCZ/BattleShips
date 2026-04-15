@@ -52,6 +52,11 @@ namespace BattleShips
                 Font = new Font("Arial", 12, FontStyle.Bold)
             };
             Controls.Add(_gameStatusLabel);
+
+            // Nastavení velikosti okna
+            var windowWidth = (size + offset) * width * 2 + 55;
+            var windowHeight = (size + offset) * height + 80;
+            this.ClientSize = new Size(windowWidth, windowHeight);
         }
 
         private PlayingField SetupField(int size, int offset, int width, int height,
@@ -80,17 +85,9 @@ namespace BattleShips
                     button.Size = new Size(size, size);
                     flowPanel.Controls.Add(button);
                     tileButtons[j, i] = button;
-                    // kazdy ovladaci prvek ma vlastnost Tag
-                    // Tag je vlastnost typu object?, tzn. muze obsahovat cokoliv
-                    // proto proste priradim vlastnika hraci desky
-                    // do Tag vlastnosti tlacitka
-                    // navic se mi hodi indexy tlacitka
                     button.Tag = (owner, (j, i));
-                    button.BackColor = Color.Navy;
-                    //button.Location = new Point(i * (size + offset), j * (size + offset));
-                    //Controls.Add(button);
+                    button.BackColor = Color.LightBlue;
 
-                    // zprovozneni tlacitek kdyz uz je zvizualizuju
                     button.Click += ButtonClick;
                     button.MouseDown += ButtonMouseDown;
                     button.MouseEnter += ButtonMouseEnter;
